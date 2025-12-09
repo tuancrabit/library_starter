@@ -157,6 +157,27 @@ COMMENT ON COLUMN return_requests.borrowal_id IS 'Unique - one return request pe
 COMMENT ON COLUMN return_requests.status IS 'pending: awaiting librarian confirmation, confirmed: return confirmed';
 
 -- ----------------------------------------------------------------------------
+-- fine_types
+-- Configurable fine types managed by admins
+-- NOTE: Must be created BEFORE return_confirmations because return_confirmations references it
+-- ----------------------------------------------------------------------------
+CREATE TABLE fine_types (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(25) NOT NULL UNIQUE,
+    amount DECIMAL(10, 2) NOT NULL,
+    effective_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT name_length CHECK (char_length(name) > 0 AND char_length(name) <= 25),
+    CONSTRAINT amount_positive CHECK (amount > 0)
+);
+
+COMMENT ON TABLE fine_types IS 'Configurable fine types managed by administrators';
+COMMENT ON COLUMN fine_types.name IS 'Unique fine type name (e.g., Minor Damage, Major Damage, Lost Book)';
+COMMENT ON COLUMN fine_types.amount IS 'Fine amount in currency units';
+COMMENT ON COLUMN fine_types.effective_date IS 'Date when fine type becomes active';
+
+-- ----------------------------------------------------------------------------
 -- return_confirmations
 -- Librarian confirmations of book returns
 -- ----------------------------------------------------------------------------
@@ -185,26 +206,6 @@ COMMENT ON TABLE return_confirmations IS 'Librarian confirmations of book return
 COMMENT ON COLUMN return_confirmations.book_condition IS 'normal: book in good condition, damaged: book damaged, lost: book lost';
 COMMENT ON COLUMN return_confirmations.fine_type_id IS 'Fine type applied if book is damaged or lost';
 COMMENT ON COLUMN return_confirmations.notes IS 'Required notes when book is damaged or lost';
-
--- ----------------------------------------------------------------------------
--- fine_types
--- Configurable fine types managed by admins
--- ----------------------------------------------------------------------------
-CREATE TABLE fine_types (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(25) NOT NULL UNIQUE,
-    amount DECIMAL(10, 2) NOT NULL,
-    effective_date DATE NOT NULL DEFAULT CURRENT_DATE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT name_length CHECK (char_length(name) > 0 AND char_length(name) <= 25),
-    CONSTRAINT amount_positive CHECK (amount > 0)
-);
-
-COMMENT ON TABLE fine_types IS 'Configurable fine types managed by administrators';
-COMMENT ON COLUMN fine_types.name IS 'Unique fine type name (e.g., Minor Damage, Major Damage, Lost Book)';
-COMMENT ON COLUMN fine_types.amount IS 'Fine amount in currency units';
-COMMENT ON COLUMN fine_types.effective_date IS 'Date when fine type becomes active';
 
 -- ----------------------------------------------------------------------------
 -- fines
@@ -698,4 +699,3 @@ CREATE POLICY "Librarians and admins can update fine payments"
 -- ============================================================================
 -- END OF MIGRATION
 -- ============================================================================
-
